@@ -1,3 +1,6 @@
+import os
+from typing import NoReturn
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -28,14 +31,25 @@ def session(engine):
             connection.execute(table.delete())
 
 
+def _lexicon_missing(reason: str) -> NoReturn:
+    # Sin el léxico se saltan 17 tests de integración. Saltarlos en silencio
+    # dentro de scripts/verify.sh debilitaría el control, así que ahí falla.
+    if os.environ.get("VOCAB_REQUIRE_LEXICON") == "1":
+        pytest.fail(reason, pytrace=False)
+    pytest.skip(reason)
+
+
 @pytest.fixture(scope="session")
 def lexicon() -> OewnLexicon:
     """El léxico real de D-025. Los tests que lo piden se saltan si
-    `WN_DATA_DIR` no está definido o el léxico no está descargado."""
+    `WN_DATA_DIR` no está definido o el léxico no está descargado, salvo con
+    `VOCAB_REQUIRE_LEXICON=1`, que los hace fallar."""
     data_dir = get_settings().wn_data_dir
     if data_dir is None:
-        pytest.skip("requiere WN_DATA_DIR con el léxico oewn:2025 descargado")
+        _lexicon_missing("requiere WN_DATA_DIR con el léxico oewn:2025 descargado")
     try:
         return OewnLexicon(data_dir)
     except LexiconNotDownloaded as error:
-        pytest.skip(str(error))
+        reason = str(error)
+    # Fuera del `except`, para que el fallo no arrastre la excepción original.
+    _lexicon_missing(reason)

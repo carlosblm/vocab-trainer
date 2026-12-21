@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    env:
+      WN_DATA_DIR: ${{ github.workspace }}/.wn-data
+      # La configuración exige DATABASE_URL al cargarse, pero los tests de
+      # integración usan su propio PostgreSQL de testcontainers: este valor
+      # nunca se conecta.
+      DATABASE_URL: postgresql+psycopg://unused@localhost/unused
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Caché del léxico oewn:2025
+        id: lexicon-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.WN_DATA_DIR }}
+          # La base de wn depende de la versión de wn, que fija uv.lock.
+          key: oewn-2025-${{ hashFiles('backend/uv.lock') }}
+
+      - name: Descarga del léxico
+        if: steps.lexicon-cache.outputs.cache-hit != 'true'
+        working-directory: backend
+        run: |
+          uv run --frozen python -m wn --dir "$WN_DATA_DIR" download oewn:2025
+          rm -rf "$WN_DATA_DIR/downloads"
+
+      - name: scripts/verify.sh
+        run: scripts/verify.sh
