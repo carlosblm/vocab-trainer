@@ -42,3 +42,68 @@ jobs:
 
       - name: scripts/verify.sh
         run: scripts/verify.sh
+
+  # Comprueba la imagen, que es el artefacto desplegable (D-011): lo que se
+  # rompe ahí sin que se vea en el .venv. No ejecuta los tests dentro de ella.
+  # Cada comprobación corre aunque falle la anterior, para verlas todas juntas.
+  image:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vocab
+          POSTGRES_PASSWORD: vocab
+          POSTGRES_DB: vocab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vocab -d vocab"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      IMAGE: vocab:ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Construcción de la imagen
+        id: build
+        run: |
+          docker build -t "$IMAGE" backend
+          size=$(docker image inspect "$IMAGE" --format '{{.Size}}')
+          echo "Tamaño de la imagen: $size B" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Modelo de spaCy
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: docker run --rm "$IMAGE" python -c "import spacy; spacy.load('en_core_web_sm')"
+
+      - name: Léxico oewn:2025
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: >-
+          docker run --rm "$IMAGE" python -c "import os; from pathlib import Path;
+          from vocab.adapters.lexicon import OewnLexicon;
+          OewnLexicon(Path(os.environ['WN_DATA_DIR']))"
+
+      - name: Migraciones sobre una base vacía
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: >-
+          docker run --rm --network host
+          -e DATABASE_URL=postgresql+psycopg://vocab:vocab@localhost:5432/vocab
+          "$IMAGE" alembic upgrade head
+
+      - name: Sin caché de uv
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: docker run --rm "$IMAGE" sh -c 'test ! -e /root/.cache/uv'
+
+      - name: Python de la imagen y el que elige uv, igual a backend/.python-version
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          expected=$(cat backend/.python-version)
+          minor='import sys; print("%d.%d" % sys.version_info[:2])'
+          in_image=$(docker run --rm "$IMAGE" python -c "$minor")
+          in_uv=$(cd backend && "$(uv python find)" -c "$minor")
+          echo "backend/.python-version: $expected, imagen: $in_image, uv: $in_uv"
+          test "$in_image" = "$expected" && test "$in_uv" = "$expected"
