@@ -721,6 +721,19 @@ importarse y contradecía la regla de que las dependencias entran por parámetro
 No lo usaba nadie —los tests de integración ya construían su propio motor—, así
 que el borrado no obligó a tocar ninguna otra cosa.
 
+**Actualización (2026-12-21)**: import-linter, ruff, mypy y pytest se ejecutan
+en cada PR, con `scripts/verify.sh` en el job `verify` de la CI.
+
+- `verify.sh` exige el léxico (`VOCAB_REQUIRE_LEXICON=1`): sin él, los tests
+  que lo usan fallan en vez de saltarse. Antes de esto, sin `WN_DATA_DIR`, se
+  saltaban 17 de los 53 tests de integración sin que nada avisara.
+- Solo se saltan por diseño los 7 que necesitan el `vocab.db` real u Ollama.
+- **Descartado**: exigirlo solo en la CI. Los controles serían distintos en
+  local y en la CI, y un agente podría dar por buena una tarea con 17 tests sin
+  ejecutar.
+
+Decidida por: Claude (orquestador), en el encargo 3a de P0.
+
 ---
 
 ## D-018 · El estado inicial lo decide la palabra consultada, no el conjunto de sus formas
