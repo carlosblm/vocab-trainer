@@ -12,12 +12,13 @@ Aplicación de estudio de vocabulario a partir del `vocab.db` de Kindle.
 ## Estructura
 
 Monorepo. El backend vive en `backend/`, con `src-layout`: el paquete es
-`vocab` y su raíz es `backend/src/vocab/`. Las rutas de las reglas duras se
-entienden desde ahí. `frontend/` está vacío hasta F3.
+`vocab` y su raíz es `backend/src/vocab/`. Todas las rutas de este archivo se
+cuentan desde la raíz del repositorio. `frontend/` está vacío hasta P3.
 
 ## Arquitectura
 
-Hexagonal. Las dependencias apuntan siempre hacia el dominio.
+Hexagonal. Las dependencias apuntan siempre hacia el dominio. Cada capa es
+una carpeta dentro de `backend/src/vocab/`.
 
 | Capa | Qué contiene | Puede importar de |
 |---|---|---|
@@ -29,7 +30,7 @@ Hexagonal. Las dependencias apuntan siempre hacia el dominio.
 
 `cli/` es el único sitio donde se instancian los adaptadores concretos y se
 inyectan en los casos de uso. Si un cambio obliga a romper una de estas
-reglas, dímelo antes de hacerlo.
+reglas, para y devuélvelo en el informe.
 
 ## Alcance
 
@@ -59,7 +60,8 @@ encargo dice en qué fase estás y qué entra en él.
 ## Números medidos
 
 No los inventes ni los deduzcas. Si un test falla por un número, ejecútalo y
-usa el valor real; si no puedes ejecutarlo, dímelo en vez de estimar. Las
+usa el valor real; si no puedes ejecutarlo, para y devuélvelo en el informe
+en vez de estimar. Las
 cifras del corpus están en `docs/esquema_vocab.md`.
 
 ## Gestión de dependencias
@@ -74,16 +76,18 @@ ni uses `pip install` directamente.
 - No hagas nada que el encargo no pida. Lo que veas de paso, anótalo en el
   informe final.
 - Una tarea está terminada cuando `scripts/verify.sh` pasa. Pega su salida.
-- No edites las rutas protegidas, contadas desde la raíz del repositorio:
-  `backend/tests/acceptance/`, `.github/`, `scripts/verify.sh`, `AGENTS.md`,
-  las secciones `[tool.ruff]`, `[tool.mypy]` y `[tool.importlinter]` de
-  `backend/pyproject.toml`, ni el conjunto de evaluación y sus umbrales. Si
-  crees que un test está mal, dilo y para.
+- No edites las rutas protegidas: `backend/tests/acceptance/`, `.github/`,
+  `scripts/verify.sh`, `AGENTS.md`, las secciones `[tool.ruff]`, `[tool.mypy]`
+  y `[tool.importlinter]` de `backend/pyproject.toml`, ni el conjunto de
+  evaluación y sus umbrales. Si crees que un test está mal, dilo y para.
 - No desactives, saltes ni debilites un test para que pase.
 - Toda decisión no trivial lleva entrada en docs/DECISIONES.md con lo
   descartado y el porqué, y firmada con «Decidida por: <agente>».
 - Nunca: gastar dinero, desplegar, leer o escribir credenciales, tocar datos
   reales ni hacer push a main.
+- «Datos reales» son el `vocab.db` original del Kindle y la base de datos que
+  usa Carlos para estudiar. `VOCAB_TEST_DATA` apunta a una copia del
+  `vocab.db`, y leerla está permitido. La copia tampoco se commitea.
 
 ## Informe final
 
