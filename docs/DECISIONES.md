@@ -429,6 +429,26 @@ tanto en la imagen como en el `.venv`.
 - Observado, para F6: la imagen no incluye `alembic.ini` ni `migrations/`, y
   lleva 406 MB de caché de `uv` en `/root/.cache/uv`.
 
+**Actualización (2026-12-21)**: la CI comprueba la imagen en el job `image`,
+pero no ejecuta los tests dentro de ella. Construye la imagen y comprueba que
+carga el modelo de spaCy y el léxico, que migra una base vacía, que no lleva la
+caché de `uv` y que su Python es el de `backend/.python-version`.
+
+- **Descartado**: ejecutar los tests dentro de la imagen, como decía la
+  decisión. Exige pytest y `tests/` en la imagen, y lo primero se quita con
+  `--no-dev`.
+- **Por qué basta**: lo que se rompió en la imagen sin verse en el `.venv`
+  fueron piezas de ejecución (el modelo de spaCy en D-021, `alembic.ini` y
+  `migrations/`), no la lógica, que es el mismo código y ya se prueba en el
+  `.venv` con `scripts/verify.sh`.
+- Construida la imagen de `510de05` en local, fallan tres comprobaciones: las
+  migraciones (`No 'script_location' key found in configuration`), la caché
+  (`du -sh /root/.cache/uv`: 408M) y `backend/.python-version`, que no existe.
+  Las corrige la tarea piloto de P0.
+
+Decidida por: Carlos, a propuesta de Claude (orquestador), en el encargo 3b de
+P0.
+
 
 ---
 
