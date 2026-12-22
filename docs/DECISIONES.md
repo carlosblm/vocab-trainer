@@ -2051,6 +2051,46 @@ comercial, porque los prompts no son portables (§3.3.4).
 
 ---
 
+## D-041 · Las rutas protegidas se comprueban con la versión de `main`
+
+**Fecha**: 2026-12-22 · **Fase**: P0
+
+**Decisión**: el check `protected-paths` se pone en rojo si una PR cambia una
+ruta protegida (§4 del plan). Lo lanza `pull_request_target`, que ejecuta la
+versión de `main` y no la de la PR. Lee los cambios como objetos de git y nunca
+ejecuta código de la PR. El rojo no se quita con ninguna etiqueta ni excepción:
+Carlos aprueba el cambio fusionando la PR a pesar del check.
+
+Bloquea también `ruff.toml`, `.ruff.toml`, `mypy.ini`, `.mypy.ini`,
+`.importlinter` y `setup.cfg` en cualquier carpeta, y las secciones de ruff,
+mypy e import-linter de cualquier `pyproject.toml`.
+
+**Descartado**:
+
+- `pull_request`: ejecuta el workflow de la propia PR, que podría reescribir el
+  control que la juzga.
+- `CODEOWNERS` con revisión obligatoria: protege archivos enteros, y de
+  `backend/pyproject.toml` solo se protegen tres secciones. Además, nadie puede
+  aprobar en GitHub una PR creada con su propio token.
+- Una etiqueta que autorice el cambio: un token que puede escribir en las PR
+  también puede ponerla.
+- Proteger solo `backend/pyproject.toml`: comprobado con las versiones de
+  `uv.lock`, un `ruff.toml` o un `mypy.ini` nuevos anulan su configuración, y un
+  `.importlinter` o un `setup.cfg` dejan los contratos en cero sin fallar.
+
+**Por qué**: un agente atascado puede «arreglar» el control en vez del código, y
+una regla escrita en `AGENTS.md` no lo impide.
+
+**Límites**: no cubre la configuración de pytest ni los tests que no son de
+aceptación, que el plan no protege. El conjunto de evaluación y sus umbrales aún
+no existen; su ruta se añade al script en la PR que los cree.
+
+**Revisión**: al llegar a la fusión automática (nivel 2 del plan).
+
+**Decidida por**: Claude (orquestador), en el encargo 3c de P0.
+
+---
+
 ## Plantilla para nuevas entradas
 
 ```markdown

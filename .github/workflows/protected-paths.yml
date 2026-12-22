@@ -1,0 +1,29 @@
+name: Rutas protegidas
+
+# `pull_request_target` ejecuta la versión de `main`, no la de la PR: así una PR
+# no puede reescribir el control que la juzga. A cambio, este workflow nunca
+# debe ejecutar ni instalar nada que venga de la PR.
+on:
+  pull_request_target:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  protected-paths:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          # Hace falta el historial para encontrar el ancestro común.
+          fetch-depth: 0
+
+      - name: Rutas protegidas
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Descarga los commits de la PR sin sacarlos al disco.
+          git fetch --quiet origin "$HEAD_SHA"
+          python3 -I .github/scripts/check_protected_paths.py HEAD "$HEAD_SHA"
