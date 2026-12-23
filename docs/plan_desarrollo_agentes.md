@@ -153,7 +153,7 @@ Hallazgos que cambian el plan:
 3. `scripts/verify.sh`, CI y rutas protegidas.
 4. Plantilla de encargo y registro.
 5. **Tarea piloto**: la imagen no incluye `alembic.ini` ni `migrations/`, y lleva 406 MB de caché de `uv` (D-011); se fija Python con `.python-version`, y se borran los `*:Zone.Identifier`. Es pequeña, real y se comprueba sola. La implementa Gemini y la revisa Claude. No se lanza hasta que Carlos confirme que `main` está protegida y el token limitado, y Gemini pasa `scripts/verify.sh` completo en su entorno antes de tocar nada.
-6. `--no-dev` en la imagen, después de la piloto.
+6. `--no-dev` en la imagen, después de la piloto. Lo añadió Carlos el 21 de diciembre, al aprobar los encargos de P0.
 
 **Termina cuando** la tarea piloto va del encargo a `main` y Carlos solo aprueba, y un test roto a propósito bloquea la fusión.
 
