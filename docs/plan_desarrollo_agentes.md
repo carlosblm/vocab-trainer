@@ -1,8 +1,8 @@
 # Plan de desarrollo con agentes
 
-**Versión 0.2 · 21 de diciembre de 2026 · Enfoque aprobado por Carlos; añade la auditoría del repositorio (§6.0)**
+**Versión 0.3 · 23 de diciembre de 2026 · Aprobado por Carlos; añade el reparto, los modelos y el aislamiento que ha fijado hasta cerrar P1 (§3, §4)**
 
-Define cómo se termina la aplicación desde el estado actual (F1 cerrada) con agentes orquestados en T3 Code. Si se aprueba, sustituye a §9 de la propuesta y al «Modo de aprendizaje» de `CLAUDE.md`. El resto de la propuesta sigue vigente, salvo lo que se indica en §8.
+Define cómo se termina la aplicación desde el estado actual (F1 cerrada) con agentes orquestados en T3 Code. Sustituye a §9 de la propuesta y al «Modo de aprendizaje» de `CLAUDE.md`. El resto de la propuesta sigue vigente, salvo lo que se indica en §8.
 
 ---
 
@@ -18,7 +18,7 @@ Define cómo se termina la aplicación desde el estado actual (F1 cerrada) con a
 
 **Lo que no cambia: la aplicación no es multiagente (§5.3).** Muchos agentes la construyen, pero ella sigue siendo mayoritariamente determinista, con tres usos de IA. Son dos cosas distintas y conviene no mezclarlas en una entrevista.
 
-**Quitar la revisión de Carlos obliga a poner otra en su lugar.** Hoy no hay CI: ruff, mypy, import-linter y pytest se lanzan a mano (D-011, D-017). Por eso la primera fase construye los controles, no funcionalidad.
+**Quitar la revisión de Carlos obliga a poner otra en su lugar.** Antes de P0 no había CI: ruff, mypy, import-linter y pytest se lanzaban a mano (D-011, D-017). Por eso la primera fase construye los controles, no funcionalidad.
 
 ---
 
@@ -39,17 +39,22 @@ LangChain no puede usar las suscripciones: sus modelos comerciales piden clave d
 
 | Papel | Quién | Por qué |
 |---|---|---|
-| Orquestador y arquitecto | Claude Code | Divide la fase, escribe los encargos y decide. Gasta poco si no implementa |
-| Implementador | Antigravity por defecto; Claude Code en lo difícil | El grueso de los tokens va a la otra suscripción |
-| Revisor | Siempre un proveedor distinto del que implementó | Un modelo tiende a no ver sus propios errores |
-| Integrador | CI y fusión automática | No depende de la opinión de nadie |
+| Orquestador y arquitecto | Claude Opus 5.6, en Claude Code | Divide la fase, escribe los encargos y los tests de aceptación, y decide. Gasta poco si no implementa |
+| Implementador | Gemini 4 Neon con razonamiento High, en Antigravity, por defecto; Claude Opus 5.6, los controles y lo difícil | El grueso de los tokens va a la otra suscripción |
+| Revisor | El que no ha implementado: Claude revisa a Gemini, y Gemini a Claude | Un modelo tiende a no ver sus propios errores |
+| Integrador | CI, y Carlos, que fusiona todas las PR | La fusión automática llega en el nivel 2, con sus requisitos (§5) |
+
+**Los papeles y los modelos son fijos hasta cerrar P1 (D-043).** Gemini 4 Neon es la gama media de Gemini 4 y va incluido en la suscripción; la CI y la revisión de Claude cubren sus errores.
 
 **Reglas:**
 
-1. **El encargo es autosuficiente.** Una tarea delegada en T3 crea un hilo que recibe solo el texto del encargo, no la conversación. Lo que no esté en el encargo o en `AGENTS.md` no existe para ese agente.
+1. **El encargo es autosuficiente.** Una tarea delegada en T3 crea un hilo que recibe solo el texto del encargo, no la conversación. Lo que no esté en el encargo o en `AGENTS.md` no existe para ese agente. Quien lo escribe lee antes la propuesta y las decisiones que afecten a la tarea, y las cita en él. También incluye el valor de las variables que necesita `scripts/verify.sh`: `WN_DATA_DIR` y `DATABASE_URL`.
 2. **Un agente que escribe por worktree.** En paralelo, solo tareas que no tocan los mismos archivos. Los worktrees no aíslan puertos ni bases de datos: cada uno usa su propio puerto y su propia base de Postgres.
-3. **Máximo dos vueltas de corrección.** A la tercera, la tarea se para y sube al orquestador: casi siempre falla el encargo, no el código.
+3. **Máximo dos vueltas de corrección.** A la tercera, la tarea se para y el orquestador avisa a Carlos: casi siempre falla el encargo, no el código.
 4. **Quien implementa no cambia los controles** (§4).
+5. **Cada revisión va en un hilo nuevo**, que recibe solo el encargo, el diff y la instrucción de §7.3. El revisor señala fallos; no corrige código. Su informe se pega en la PR antes de pedir a Carlos que la fusione.
+6. **Ningún agente fusiona una PR ni activa la fusión automática, y nadie hace push a `main`.** Tampoco se prueba si el token puede fusionar. En el nivel 1, cada PR parte de `main` actualizada, y la siguiente no empieza hasta que Carlos fusiona la anterior.
+7. **Los modelos no se cambian sin la aprobación de Carlos.** El orquestador puede proponérselo si una tarea agota las dos vueltas y el fallo no es del encargo, o si se acaba la cuota.
 
 ---
 
@@ -58,7 +63,7 @@ LangChain no puede usar las suscripciones: sus modelos comerciales piden clave d
 | Control | Qué detecta | Bloquea |
 |---|---|---|
 | `scripts/verify.sh`: ruff, mypy, import-linter, pytest | Errores, tipos, arquitectura y regresiones | Sí |
-| CI en cada PR: lo mismo dentro de la imagen, más las migraciones | Diferencias entre `.venv` e imagen (ya ocurrió: D-011, D-021) | Sí |
+| CI en cada PR: lo mismo en el job `verify`; el job `image` construye la imagen y comprueba que carga spaCy y el léxico y que migra una base vacía, sin ejecutar los tests dentro (D-011) | Diferencias entre `.venv` e imagen (ya ocurrió: D-011, D-021) | Sí; `image`, desde que se cierre la tarea piloto |
 | Tests de aceptación escritos **antes** y por otro agente | Que el código haga lo pedido, no solo lo que el implementador entendió | Sí |
 | Revisión cruzada contra el encargo | Lo que falta, lo que sobra y los atajos | Sí, si es grave |
 | Arnés de evaluación (desde P2) | Calidad de lo que genera el modelo, invisible para los tests: `chore`, `forfeit`, `towner` | Al cambiar prompt, modelo o grafo |
@@ -67,19 +72,25 @@ El arnés se ejecuta en local y sube su informe con la PR, porque la CI no tiene
 
 **Rutas protegidas.** Un agente atascado puede «arreglar» el test en vez del código. Cambiar esto exige la aprobación de Carlos:
 
-- `tests/acceptance/`, `.github/` y `scripts/verify.sh`
-- la configuración de ruff, mypy e import-linter
-- `AGENTS.md`, el conjunto de evaluación y sus umbrales
+- los tests de aceptación, `.github/` y `scripts/verify.sh`
+- la configuración de ruff, mypy, import-linter y pytest, y los archivos que pueden anularla
+- `AGENTS.md`, `CLAUDE.md`, el conjunto de evaluación y sus umbrales
 
-**Solo Carlos**: gastar dinero, desplegar, credenciales, borrar datos reales y ampliar el alcance.
+La lista completa está en `AGENTS.md`, y la comprueba el check `protected-paths`. En el nivel 1, su rojo avisa pero no bloquea: Carlos aprueba el cambio fusionando la PR (D-041).
+
+**Solo Carlos**: fusionar, gastar dinero, desplegar, crear o cambiar credenciales, borrar datos reales y ampliar el alcance. Los agentes pueden leer `.env`, pero nunca escriben, muestran ni commitean credenciales.
 
 ### Aislamiento
 
 Trabajar sin pedir permisos exige acceso completo, y un worktree no limita lo que un agente puede leer o borrar en el resto del sistema.
 
-- Una distribución de WSL dedicada, sin claves SSH ni credenciales personales y sin montar los discos de Windows (`[automount] enabled=false` en `/etc/wsl.conf`). *Por comprobar: que T3 y Ollama funcionen así.*
+**Riesgo aceptado por Carlos el 23 de diciembre de 2026 (D-044)**: no hay distribución de WSL dedicada ni sandbox, y los agentes pueden leer `.env` y sus `vocab.db`. Lo que impide escribir o borrar fuera del repositorio es una regla, no el entorno.
+
+Siguen en pie:
+
+- Nadie escribe ni borra fuera del repositorio y sus worktrees, salvo cachés y archivos temporales de las herramientas.
+- El `vocab.db` se lee desde `VOCAB_TEST_DATA`, que apunta a una copia, y no se commitea. La base que usa Carlos para estudiar no se toca.
 - Un token de GitHub limitado a este repositorio, y `main` protegida. El repositorio es público, así que la protección de ramas es gratuita. Ser público también significa que nada de `vocab.db`, del conjunto de evaluación con frases de libros ni de `.env` puede llegar a un commit (§10.1 de la propuesta).
-- Una copia del `vocab.db`, nunca el original. La base que usa Carlos para estudiar queda fuera del alcance de los agentes.
 
 ---
 
@@ -89,12 +100,18 @@ La autonomía se sube por niveles y con datos.
 
 | Nivel | Cómo se trabaja | Se sube cuando |
 |---|---|---|
-| 1 | Un implementador, controles y Carlos aprueba cada PR | 3 tareas seguidas sin que Carlos corrija nada |
-| 2 | Se añaden la revisión cruzada y la fusión automática | 5 tareas seguidas sin intervención |
+| 1 | Un implementador, controles, revisión cruzada, y Carlos fusiona cada PR | 3 tareas seguidas sin que Carlos corrija nada, y los requisitos de abajo |
+| 2 | Se añade la fusión automática | 5 tareas seguidas sin intervención |
 | 3 | Varias tareas en paralelo, en worktrees | Una fase con como mucho 1 intervención por cada 5 tareas |
 | 4 | Una fase entera a partir de su especificación | — |
 
 Los umbrales son un punto de partida elegido a ojo, no una medición. Un error que llega a `main` baja un nivel.
+
+**Requisitos para subir al nivel 2**, además del umbral:
+
+- Una puerta de aprobación para las rutas protegidas, con un *environment* de GitHub que tenga a Carlos como revisor obligatorio (D-041).
+- Que el token de los agentes no pueda fusionar por su cuenta. Recortar sus permisos no basta: GitHub pide el mismo, `Contents: write`, para subir una rama y para fusionar una PR. En el nivel 1, Carlos acepta ese riesgo (D-044).
+- Que Carlos decida quién activa la fusión automática, porque la regla 6 de §3 se lo prohíbe a los agentes.
 
 **Registro por tarea** (`docs/agentes/registro.csv`): tarea, nivel, implementador, revisor, si pasó los controles a la primera, vueltas de corrección, intervenciones de Carlos, duración, y errores descubiertos después de fusionar. Lo que se pueda sacar de git y de la CI se saca de ahí, porque un agente que informa sobre sí mismo no es una fuente fiable.
 
@@ -135,7 +152,8 @@ Hallazgos que cambian el plan:
 2. `AGENTS.md` como fuente única, y `CLAUDE.md` con una sola línea: `@AGENTS.md`.
 3. `scripts/verify.sh`, CI y rutas protegidas.
 4. Plantilla de encargo y registro.
-5. **Tarea piloto**: la imagen no incluye `alembic.ini` ni `migrations/`, y lleva 406 MB de caché de `uv` (D-011); se fija Python con `.python-version`, y se borran los `*:Zone.Identifier`. Es pequeña, real y se comprueba sola.
+5. **Tarea piloto**: la imagen no incluye `alembic.ini` ni `migrations/`, y lleva 406 MB de caché de `uv` (D-011); se fija Python con `.python-version`, y se borran los `*:Zone.Identifier`. Es pequeña, real y se comprueba sola. La implementa Gemini y la revisa Claude. No se lanza hasta que Carlos confirme que `main` está protegida y el token limitado, y Gemini pasa `scripts/verify.sh` completo en su entorno antes de tocar nada.
+6. `--no-dev` en la imagen, después de la piloto.
 
 **Termina cuando** la tarea piloto va del encargo a `main` y Carlos solo aprueba, y un test roto a propósito bloquea la fusión.
 
@@ -191,72 +209,25 @@ Carlos decide antes: la cuenta de Azure y el gasto máximo. Las suscripciones no
 
 README, demo y un informe con los datos del registro: qué funcionó, qué no y cuánto costó.
 
-**Aplazado**: F2b, la comparación de métodos de desambiguación (D-034, D-039). Hasta entonces sigue la política conservadora: 270 de 999 contextos con opción múltiple. Es la primera candidata después de P3, si esa cobertura molesta en el uso diario. **Esto revoca una alternativa que D-039 descartó**, así que necesita entrada propia en DECISIONES con el motivo: F2b exige una referencia etiquetada a mano por dos personas, que es justo la verificación manual que este plan reduce, y no desbloquea nada de P1 a P5.
+**Aplazado**: F2b, la comparación de métodos de desambiguación (D-034, D-039). Hasta entonces sigue la política conservadora: 270 de 999 contextos con opción múltiple. Es la primera candidata después de P3, si esa cobertura molesta en el uso diario. **Esto revoca una alternativa que D-039 descartó**, y el motivo está en D-045: F2b exige otra referencia etiquetada, con Carlos resolviendo los desacuerdos (D-034), que es justo la verificación manual que este plan reduce, y no desbloquea nada de P1 a P5.
 
 ---
 
 ## 7. Material para los agentes
 
-### 7.1 `AGENTS.md` (sustituye al contenido de `CLAUDE.md`)
+Los textos de §7.1 a §7.3 se escribieron en P0 y viven en su archivo. No se copian aquí, para que no haya dos versiones.
 
-Se conservan de `CLAUDE.md` las secciones «Estructura», «Arquitectura», «Reglas duras», «Números medidos» y «Gestión de dependencias». Se eliminan «Modo de aprendizaje» y «Cómo trabajar conmigo». «Alcance» se sustituye por la referencia a este plan. Se añade:
+### 7.1 Reglas para los agentes
 
-```markdown
-## Cómo se trabaja
-
-- Tu encargo define el alcance. Si algo necesario falta o se contradice con
-  docs/, para y devuelve la pregunta. No la resuelvas inventando.
-- No hagas nada que el encargo no pida. Lo que veas de paso, anótalo en el
-  informe final.
-- Una tarea está terminada cuando `scripts/verify.sh` pasa. Pega su salida.
-- No edites las rutas protegidas: tests/acceptance/, .github/,
-  scripts/verify.sh, AGENTS.md, la configuración de ruff, mypy e
-  import-linter, ni el conjunto de evaluación. Si crees que un test está mal,
-  dilo y para.
-- No desactives, saltes ni debilites un test para que pase.
-- Toda decisión no trivial lleva entrada en docs/DECISIONES.md con lo
-  descartado y el porqué, y firmada con «Decidida por: <agente>».
-- Nunca: gastar dinero, desplegar, leer o escribir credenciales, tocar datos
-  reales ni hacer push a main.
-
-## Informe final
-
-1. Qué se ha hecho, en tres líneas.
-2. Salida de verify.sh.
-3. Qué no se ha hecho o no se ha podido comprobar.
-4. Qué documentos quedan desactualizados.
-```
+[`AGENTS.md`](../AGENTS.md). `CLAUDE.md` solo lo importa.
 
 ### 7.2 Plantilla de encargo
 
-```markdown
-# Encargo: <título>
-
-**Objetivo**: qué tiene que ser cierto al terminar, en una frase.
-**Contexto**: archivos que leer y decisiones que aplican (D-0XX).
-**Dentro**: qué se cambia.
-**Fuera**: qué no se toca.
-**Criterios de aceptación**: comprobables con un comando.
-**Tests de aceptación**: ruta, ya escritos.
-**Aislamiento**: rama, puerto y base de datos de este worktree.
-**Para y pregunta si**: condiciones concretas.
-```
+[`docs/agentes/plantilla_encargo.md`](agentes/plantilla_encargo.md).
 
 ### 7.3 Instrucción para el revisor
 
-```markdown
-Revisa este diff contra su encargo. No lo corrijas.
-
-Busca, en este orden:
-1. Criterios de aceptación que no se cumplen aunque los tests pasen.
-2. Tests debilitados, saltados o que no comprueban nada.
-3. Cambios que el encargo no pedía.
-4. Incumplimientos de AGENTS.md o de docs/DECISIONES.md.
-
-Por cada hallazgo: archivo y línea, qué entrada produce qué resultado
-incorrecto, y si es grave o menor. Si no encuentras nada grave, dilo; no
-rellenes.
-```
+[`docs/agentes/instruccion_revisor.md`](agentes/instruccion_revisor.md).
 
 ### 7.4 Primer prompt: P0
 
@@ -286,7 +257,7 @@ antes de que se ejecute ninguno.
 
 ## 8. Qué contradice de los documentos actuales
 
-Se corrige en P0, **en el repositorio**, porque la copia del proyecto de Claude puede estar atrasada.
+Corregido en P0, **en el repositorio**: la copia del proyecto de Claude puede estar atrasada.
 
 | Documento | Apartado | Cambio |
 |---|---|---|
@@ -295,8 +266,8 @@ Se corrige en P0, **en el repositorio**, porque la copia del proyecto de Claude 
 | Propuesta | §9 | Sustituido por §6 de este plan |
 | Propuesta | §5.3 | Sin cambios |
 | DECISIONES | D-026, D-028, D-030 | El cliente y el bucle pasan a LangChain y LangGraph. La política de reintentos y degradación se mantiene |
-| DECISIONES | D-034, D-039 | F2b aplazada hasta después de P3, con entrada nueva que explique por qué se revoca lo que D-039 descartó. F2a pasa a ser P1 + P2 |
-| DECISIONES | Entrada nueva, con el siguiente número libre | El cambio de forma de trabajar, decidido por Carlos |
+| DECISIONES | D-034, D-039 | F2b aplazada hasta después de P3; D-045 explica por qué se revoca lo que D-039 descartó. F2a pasa a ser P1 + P2 |
+| DECISIONES | D-043 y D-044, nuevas | El cambio de forma de trabajar y el riesgo de no aislar a los agentes, decididos por Carlos |
 | `CLAUDE.md` | Entero | `@AGENTS.md` |
 
 ---
@@ -305,7 +276,8 @@ Se corrige en P0, **en el repositorio**, porque la copia del proyecto de Claude 
 
 | Riesgo | Mitigación |
 |---|---|
-| Google suspende el acceso a Antigravity. Sus condiciones permiten desde el 1 de diciembre llamarlo desde otra herramienta, pero en noviembre hubo suspensiones usando T3, sin causa aclarada | Una sola cuenta, el binario oficial y sin proxies. Según Google, afecta solo a Antigravity y no al resto de la cuenta. Si ocurre, el plan sigue solo con Claude, más despacio y sin revisión cruzada entre proveedores |
+| Google suspende el acceso a Antigravity. Sus condiciones permiten desde el 1 de diciembre llamarlo desde otra herramienta, pero en noviembre hubo suspensiones usando T3, sin causa aclarada | Una sola cuenta, el binario oficial y sin proxies. Según Google, afecta solo a Antigravity y no al resto de la cuenta. Si ocurre, el orquestador propone a Carlos seguir solo con Claude, más despacio y sin revisión cruzada entre proveedores |
+| Un agente sin aislar expone credenciales, o escribe o borra fuera del repositorio | Aceptado por Carlos (D-044). Quedan las reglas de §4, el token limitado a este repositorio y `main` protegida |
 | Los límites de Claude Pro frenan el trabajo. Tiene ventana de cinco horas y límite semanal, y los comparte con el chat | Claude dirige y revisa; Antigravity implementa |
 | Los agentes acumulan complejidad que nadie ha leído | import-linter, el revisor busca lo que sobra, y una tarea de simplificación al cerrar cada fase |
 | Carlos no puede defender el proyecto en una entrevista | Cada fase termina con una página: decisiones, alternativas descartadas y números. Se lee, no se verifica |

@@ -5,3 +5,4 @@ pr,task,level,implementer,implementer_model,reviewer,reviewer_model,first_pass,c
 4,P0-3c: check protected-paths,1,claude-code,claude-opus-5-6,,,true,0,1,15,el workflow no arrancaba: GitHub bloquea pull_request_target por defecto (corregido con una política de Actions; ver D-041)
 5,P0-3c: ampliación de protected-paths,1,claude-code,claude-opus-5-6,antigravity,gemini-4-neon (high),false,1,1,24,
 7,P0-4: plantilla de encargo y registro,1,claude-code,claude-opus-5-6,antigravity,gemini-4-neon (high),true,1,0,23,
+8,P0: test que dependía de la longitud de la ruta temporal,1,claude-code,claude-opus-5-6,antigravity,gemini-4-neon (high),true,0,0,256,

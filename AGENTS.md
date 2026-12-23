@@ -2,18 +2,25 @@
 
 Aplicación de estudio de vocabulario a partir del `vocab.db` de Kindle.
 
-**Antes de proponer o escribir nada, lee:**
+**Antes de proponer o escribir nada, lee** lo que cite tu encargo y:
 - `docs/plan_desarrollo_agentes.md` — cómo se trabaja y en qué fase está el
   proyecto. Donde contradiga a los demás documentos, manda el plan
-- `docs/propuesta_vocabulario.md` — fuente de verdad del diseño
+- El índice de `docs/DECISIONES.md` — decisiones ya tomadas y por qué. Abre
+  las entradas que afecten a lo que vas a cambiar
+
+**Consulta cuando la tarea lo toque:**
+- `docs/propuesta_vocabulario.md` — fuente de verdad del diseño. Lee los
+  apartados de la parte que cambias
 - `docs/esquema_vocab.md` — formato del archivo de entrada y cifras del corpus
-- `docs/DECISIONES.md` — decisiones ya tomadas y por qué
+
+**Si escribes un encargo**, lee antes la propuesta y las decisiones que
+afecten a la tarea, y cítalas en él.
 
 ## Estructura
 
 Monorepo. El backend vive en `backend/`, con `src-layout`: el paquete es
 `vocab` y su raíz es `backend/src/vocab/`. Todas las rutas de este archivo se
-cuentan desde la raíz del repositorio. `frontend/` está vacío hasta P3.
+cuentan desde la raíz del repositorio. `frontend/` se crea en P3.
 
 ## Arquitectura
 
@@ -59,10 +66,12 @@ encargo dice en qué fase estás y qué entra en él.
 
 ## Números medidos
 
-No los inventes ni los deduzcas. Si un test falla por un número, ejecútalo y
-usa el valor real; si no puedes ejecutarlo, para y devuélvelo en el informe
-en vez de estimar. Las
-cifras del corpus están en `docs/esquema_vocab.md`.
+No los inventes ni los deduzcas. Las cifras del corpus están en
+`docs/esquema_vocab.md`.
+
+Un valor esperado solo se actualiza si describe el corpus y lo has vuelto a
+medir; di en el informe el valor anterior, el nuevo y el comando. Si comprueba
+comportamiento, no lo cambies: para y devuélvelo en el informe.
 
 ## Gestión de dependencias
 
@@ -76,15 +85,20 @@ ni uses `pip install` directamente.
 - No hagas nada que el encargo no pida. Lo que veas de paso, anótalo en el
   informe final.
 - Una tarea está terminada cuando `scripts/verify.sh` pasa. Pega su salida.
-- No edites las rutas protegidas: `backend/tests/acceptance/`, `.github/`,
-  `scripts/verify.sh`, `AGENTS.md`, las secciones `[tool.ruff]`, `[tool.mypy]`
-  y `[tool.importlinter]` de `backend/pyproject.toml`, ni el conjunto de
-  evaluación y sus umbrales. Si crees que un test está mal, dilo y para.
+- No edites las rutas protegidas. Si crees que un test está mal, dilo y para.
+  Son estas:
+  - `backend/tests/acceptance/`, `.github/` y `scripts/verify.sh`
+  - en cualquier carpeta: `AGENTS.md`, `CLAUDE.md`, `conftest.py`,
+    `ruff.toml`, `.ruff.toml`, `mypy.ini`, `.mypy.ini`, `.importlinter`,
+    `setup.cfg`, `pytest.toml`, `.pytest.toml`, `pytest.ini` y `.pytest.ini`
+  - en cualquier `pyproject.toml`: `[tool.ruff]`, `[tool.mypy]`,
+    `[tool.importlinter]` y `[tool.pytest]`, con sus subsecciones
+  - el conjunto de evaluación y sus umbrales, que se crean en P2
 - No desactives, saltes ni debilites un test para que pase.
 - Toda decisión no trivial lleva entrada en docs/DECISIONES.md con lo
   descartado y el porqué, y firmada con «Decidida por: <agente>».
-- Nunca: gastar dinero, desplegar, leer o escribir credenciales, tocar datos
-  reales ni hacer push a main.
+- Nunca: gastar dinero, desplegar, tocar datos reales ni hacer push a main.
+- Puedes leer `.env`, pero nunca escribas, muestres ni commitees credenciales.
 - «Datos reales» son el `vocab.db` original del Kindle y la base de datos que
   usa Carlos para estudiar. `VOCAB_TEST_DATA` apunta a una copia del
   `vocab.db`, y leerla está permitido. La copia tampoco se commitea.

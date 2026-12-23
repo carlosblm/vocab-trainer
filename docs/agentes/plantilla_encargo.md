@@ -1,7 +1,8 @@
 # Encargo: <título>
 
 **Objetivo**: qué tiene que ser cierto al terminar, en una frase.
-**Contexto**: archivos que leer y decisiones que aplican (D-0XX).
+**Contexto**: archivos que leer, y los apartados de la propuesta y las
+decisiones (D-0XX) que aplican.
 **Dentro**: qué se cambia.
 **Fuera**: qué no se toca.
 **Criterios de aceptación**: comprobables con un comando.
