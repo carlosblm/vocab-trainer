@@ -2089,6 +2089,37 @@ no existen; su ruta se añade al script en la PR que los cree.
 
 **Decidida por**: Claude (orquestador), en el encargo 3c de P0.
 
+**Actualización (2026-12-23)**: en el nivel 1, `protected-paths` no es un check
+obligatorio; solo lo es `verify`. Además se amplía lo protegido.
+
+- **Por qué no es obligatorio**: `main` se protege con «Do not allow bypassing
+  the above settings», que aplica las reglas también a los administradores. Con
+  el check obligatorio, un rojo no lo podría fusionar nadie, tampoco Carlos, y
+  fusionar a pesar del rojo es la forma de aprobar que fija esta entrada.
+- **Consecuencia**: en el nivel 1 el rojo avisa, pero no bloquea la fusión. Lo
+  que protege es que Carlos mira el check antes de fusionar cada PR.
+- **Requisito para subir al nivel 2**: una puerta de aprobación con un
+  *environment* de GitHub que tenga a Carlos como revisor obligatorio. Con la
+  fusión automática nadie mira el check, así que el rojo tiene que bloquear y
+  Carlos tiene que poder aprobarlo. Al montarla hay que comprobar que el token
+  de los agentes no puede aprobar esa puerta, y que Carlos sí puede cuando la PR
+  se ha creado con su token: la opción «prevent self-reviews» se lo impediría.
+- **Lo que se añade**: la configuración de pytest de cualquier `pyproject.toml`,
+  y `conftest.py`, `AGENTS.md`, `CLAUDE.md`, `pytest.toml`, `.pytest.toml`,
+  `pytest.ini` y `.pytest.ini` en cualquier carpeta. Los cuatro últimos anulan
+  la configuración de pytest de `pyproject.toml` sin tocarla. De los límites de
+  arriba siguen en pie los tests que no son de aceptación y el conjunto de
+  evaluación.
+- **`pull_request_target` necesita permiso**: GitHub lo bloquea por defecto en
+  los repositorios públicos. Al fusionar el encargo 3c, el workflow no llegaba a
+  arrancar (`startup_failure`) y el check no aparecía en la PR, ni en rojo ni en
+  verde. Carlos lo permite con la política de Actions `allow-protected-paths`,
+  limitada a `.github/workflows/protected-paths.yml`. Vive en los ajustes de
+  GitHub, no en el repositorio: si se borra o el workflow cambia de nombre, el
+  check vuelve a desaparecer sin avisar. **Que no aparezca no equivale a verde.**
+
+Decidida por: Carlos, al revisar el encargo 3c de P0 y este ajuste.
+
 ---
 
 ## Plantilla para nuevas entradas
