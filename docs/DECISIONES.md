@@ -54,6 +54,8 @@ Este archivo es el material de entrevista del proyecto. Cuando pregunten "¿por 
 | D-038 | 2026-10-27 | F1 | Guardar los ejercicios y la marca «la definición no encaja» |
 | D-039 | 2026-11-04 | F2 | F2 se divide en F2a y F2b, y se reasignan los pendientes heredados |
 | D-040 | 2026-11-04 | F2 | El juez empieza con el modelo local, y pasa a una API solo si no llega |
+| D-041 | 2026-12-22 | P0 | Las rutas protegidas se comprueban con la versión de `main` |
+| D-042 | 2026-12-23 | P0 | Qué mide cada columna del registro de agentes |
 
 ---
 
@@ -2138,7 +2140,7 @@ vacía significa «no hubo» o «no se podía medir».
 | `correction_rounds` | Veces que se cambió la PR después de una revisión, de un agente o de Carlos | git y la PR |
 | `carlos_interventions` | Mensajes de Carlos que corrigen o completan el trabajo ya entregado. No cuentan aprobar el encargo, contestar «hecho» ni fusionar | Conversación |
 | `duration_minutes` | De abrir la PR a fusionarla | GitHub |
-| `post_merge_errors` | Errores descubiertos después de fusionar, separados por `;` | PR que los corrige |
+| `post_merge_errors` | Errores descubiertos después de fusionar, separados por `;`, y dónde se corrigieron | La PR o la entrada de este archivo que recoge la corrección |
 
 **Límites**:
 
