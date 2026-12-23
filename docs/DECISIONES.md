@@ -2122,6 +2122,50 @@ Decidida por: Carlos, al revisar el encargo 3c de P0 y este ajuste.
 
 ---
 
+## D-042 · Qué mide cada columna del registro de agentes
+
+**Fecha**: 2026-12-23 · **Fase**: P0
+
+**Decisión**: `docs/agentes/registro.csv` lleva una fila por encargo fusionado,
+con las columnas de §5 del plan, más `pr` y los modelos. La fila se añade en la
+PR siguiente, porque hasta fusionar no se conocen todos sus datos. Una celda
+vacía significa «no hubo» o «no se podía medir».
+
+| Columna | Qué mide | De dónde sale |
+|---|---|---|
+| `implementer_model`, `reviewer_model` | Modelo y, si está fijado, razonamiento | T3 y Claude Code |
+| `first_pass` | En el primer commit de la PR, cada check dio el resultado que esperaba el encargo | CI |
+| `correction_rounds` | Veces que se cambió la PR después de una revisión, de un agente o de Carlos | git y la PR |
+| `carlos_interventions` | Mensajes de Carlos que corrigen o completan el trabajo ya entregado. No cuentan aprobar el encargo, contestar «hecho» ni fusionar | Conversación |
+| `duration_minutes` | De abrir la PR a fusionarla | GitHub |
+| `post_merge_errors` | Errores descubiertos después de fusionar, separados por `;` | PR que los corrige |
+
+**Límites**:
+
+- `carlos_interventions` es la única columna que no se puede sacar de git, la CI
+  ni T3: la rellena el orquestador, que se evalúa a sí mismo. Carlos la comprueba
+  al revisar la PR.
+- `duration_minutes` incluye la espera hasta que Carlos fusiona y no incluye el
+  trabajo anterior a abrir la PR. Los 1376 minutos de la #3 son casi todos
+  espera.
+- El modelo de Gemini es el que se pidió: T3 no confirma cuál se ejecutó.
+
+**Descartado**:
+
+- Medir la duración desde que empieza el trabajo: git no guarda ese momento, y
+  tendría que declararlo el propio agente.
+- Dar a los rojos esperados el valor `false`: `image` está en rojo a propósito
+  hasta la tarea piloto, y la columna dejaría de distinguir un fallo real.
+
+**Por qué**: el registro decide cuándo sube la autonomía (§5 del plan). Sin una
+definición escrita, dos filas pueden contar cosas distintas.
+
+**Revisión**: en la retrospectiva de P0.
+
+**Decidida por**: Claude (orquestador), en el encargo 4 de P0.
+
+---
+
 ## Plantilla para nuevas entradas
 
 ```markdown
