@@ -13,14 +13,21 @@ import sys
 import tomllib
 from pathlib import PurePosixPath
 
-# La lista de AGENTS.md. Falta el conjunto de evaluación con sus umbrales: aún
-# no existe (P2), y su ruta se añade aquí en la misma PR que lo cree.
+# La lista de §4 del plan, ampliada en D-041. Falta el conjunto de evaluación
+# con sus umbrales: aún no existe (P2), y su ruta se añade aquí en la misma PR
+# que lo cree.
 PROTECTED_DIRECTORIES = ("backend/tests/acceptance", ".github")
-PROTECTED_FILES = ("scripts/verify.sh", "AGENTS.md")
+PROTECTED_FILES = ("scripts/verify.sh",)
 
-# Estos archivos anulan la configuración de pyproject.toml sin tocarla, y ruff
-# los busca además en cada subcarpeta.
+# Protegidos en cualquier carpeta: actúan sobre la suya, o anulan desde ella lo
+# que dice la raíz.
 PROTECTED_NAMES = (
+    # Reglas para los agentes.
+    "AGENTS.md",
+    "CLAUDE.md",
+    # Puede saltar, filtrar o modificar los tests de su carpeta.
+    "conftest.py",
+    # Anulan la configuración de pyproject.toml sin tocarla.
     "ruff.toml",
     ".ruff.toml",
     "mypy.ini",
@@ -29,7 +36,7 @@ PROTECTED_NAMES = (
     "setup.cfg",
 )
 
-PROTECTED_TOOLS = ("ruff", "mypy", "importlinter")
+PROTECTED_TOOLS = ("ruff", "mypy", "importlinter", "pytest")
 
 
 def git(*args: str) -> bytes:

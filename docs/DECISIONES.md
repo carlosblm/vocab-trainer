@@ -2089,6 +2089,28 @@ no existen; su ruta se añade al script en la PR que los cree.
 
 **Decidida por**: Claude (orquestador), en el encargo 3c de P0.
 
+**Actualización (2026-12-23)**: en el nivel 1, `protected-paths` no es un check
+obligatorio; solo lo es `verify`. Además se amplía lo protegido.
+
+- **Por qué no es obligatorio**: `main` se protege con «Do not allow bypassing
+  the above settings», que aplica las reglas también a los administradores. Con
+  el check obligatorio, un rojo no lo podría fusionar nadie, tampoco Carlos, y
+  fusionar a pesar del rojo es la forma de aprobar que fija esta entrada.
+- **Consecuencia**: en el nivel 1 el rojo avisa, pero no bloquea la fusión. Lo
+  que protege es que Carlos mira el check antes de fusionar cada PR.
+- **Requisito para subir al nivel 2**: una puerta de aprobación con un
+  *environment* de GitHub que tenga a Carlos como revisor obligatorio. Con la
+  fusión automática nadie mira el check, así que el rojo tiene que bloquear y
+  Carlos tiene que poder aprobarlo. Al montarla hay que comprobar que el token
+  de los agentes no puede aprobar esa puerta, y que Carlos sí puede cuando la PR
+  se ha creado con su token: la opción «prevent self-reviews» se lo impediría.
+- **Lo que se añade**: la configuración de pytest de cualquier `pyproject.toml`,
+  y `conftest.py`, `AGENTS.md` y `CLAUDE.md` en cualquier carpeta. Siguen fuera
+  los tests que no son de aceptación, y `pytest.toml`, `.pytest.toml`,
+  `pytest.ini` y `.pytest.ini`, que anulan la configuración de pytest.
+
+Decidida por: Carlos, al revisar el encargo 3c de P0.
+
 ---
 
 ## Plantilla para nuevas entradas
