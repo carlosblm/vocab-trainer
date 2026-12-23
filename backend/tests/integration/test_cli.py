@@ -88,6 +88,12 @@ def _count(engine: Engine, table: type[Base]) -> int:
         return session.execute(select(func.count()).select_from(table)).scalar_one()
 
 
+def _unwrapped(output: str) -> str:
+    """Los errores de uso salen en un recuadro que parte las líneas según lo que
+    mida la ruta: sin deshacerlo, una frase puede quedar cortada en dos."""
+    return " ".join(output.replace("│", " ").split())
+
+
 def _only_in_study(engine: Engine, lemma: str) -> None:
     """Deja una sola entrada `learning`, para que el azar no tenga dónde
     elegir."""
@@ -191,7 +197,7 @@ def test_import_of_a_missing_file_fails_before_touching_the_database(
     result = runner.invoke(app, ["import", str(tmp_path / "vocab.db")])
 
     assert result.exit_code == 2
-    assert "does not exist" in result.output
+    assert "does not exist" in _unwrapped(result.output)
     assert _count(database, UserRow) == 0
 
 
