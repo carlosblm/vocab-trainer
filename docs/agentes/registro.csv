@@ -1,0 +1,6 @@
+pr,task,level,implementer,implementer_model,reviewer,reviewer_model,first_pass,correction_rounds,carlos_interventions,duration_minutes,post_merge_errors
+1,P0-2: AGENTS.md como fuente única,1,claude-code,claude-opus-5-5,,,,1,1,9,
+2,P0-3a: verify.sh y job verify,1,claude-code,claude-opus-5-5,,,true,0,0,2,
+3,P0-3b: job image,1,claude-code,claude-opus-5-5,,,true,0,0,1376,
+4,P0-3c: check protected-paths,1,claude-code,claude-opus-5-6,,,true,0,1,15,el workflow no arrancaba: GitHub bloquea pull_request_target por defecto (corregido con una política de Actions; ver D-041)
+5,P0-3c: ampliación de protected-paths,1,claude-code,claude-opus-5-6,antigravity,gemini-4-neon (high),false,1,1,24,
