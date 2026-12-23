@@ -1,18 +1,18 @@
 # Propuesta técnica — Aplicación de estudio de vocabulario
 
 **Documento de contexto del proyecto**
-Autor: Carlos Blázquez Martín · Versión 1.13 · Noviembre 2026
+Autor: Carlos Blázquez Martín · Versión 1.14 · Diciembre 2026
 
 ---
 
 ## 0. Propósito de este documento
 
-Este documento define qué se va a construir, con qué tecnologías y en qué orden, antes de escribir código. Sirve como contexto único del proyecto: para el desarrollo, para el README del repositorio y para explicar el proyecto en una entrevista técnica.
+Este documento define qué se va a construir y con qué tecnologías. El orden y la forma de trabajar están en `docs/plan_desarrollo_agentes.md`, que manda donde los dos se contradigan. Juntos son el contexto del proyecto: para el desarrollo, para el README del repositorio y para explicar el proyecto en una entrevista técnica.
 
 El proyecto tiene **dos objetivos simultáneos y ambos son de primer nivel**:
 
 1. **Objetivo de producto**: una aplicación que el autor usará a diario para aprender el vocabulario de los libros que lee.
-2. **Objetivo profesional**: un proyecto demostrable que respalde un perfil de AI Engineer, construido con tecnologías que el mercado pide.
+2. **Objetivo profesional**: demostrar, con datos, que el autor sabe dirigir y optimizar agentes que construyen software (D-043). La aplicación que construyen no es multiagente (§5.3).
 
 Cuando ambos objetivos entren en conflicto, las secciones correspondientes indican cuál prevalece.
 
@@ -73,14 +73,14 @@ La aplicación es útil sin conexión a ningún servicio externo: el ejercicio d
 
 **Esto no es una funcionalidad que falta: es la aplicación enseñando algo falso.** Por eso la guarda es obligatoria y no opcional.
 
-**La guarda (obligatoria; implementada en F0.6, se conecta en F1).** Antes de generar cualquier ejercicio, determinar si la palabra consultada forma parte de una unidad léxica mayor en su contexto. Si es así, el ejercicio se construye sobre la unidad completa. En F1, todo contexto que marca R1 va a `cloze_original` (D-032); construir el ejercicio sobre la unidad completa vuelve con la selección de sentido, en F2 (D-034).
+**La guarda (obligatoria; implementada en F0.6, se conecta en F1).** Antes de generar cualquier ejercicio, determinar si la palabra consultada forma parte de una unidad léxica mayor en su contexto. Si es así, el ejercicio se construye sobre la unidad completa. En F1, todo contexto que marca R1 va a `cloze_original` (D-032); construir el ejercicio sobre la unidad completa vuelve con la selección de sentido (D-034), aplazada hasta después de P3 (D-045).
 
 **El tipo de ejercicio (abierto, F7).** `phrasal_verb`: hueco que cubre verbo y partícula, o elección de la partícula correcta entre varias. Depende de disponer de una fuente léxica fiable, igual que §5.4.
 
 **El problema difícil es la detección, no la generación.** Una regla ingenua —la palabra va seguida de un token que el etiquetador de spaCy marca como partícula (`RP`) o como preposición o conjunción subordinante (`IN`)— marca **206 de las 1.024** consultas en inglés de septiembre de 2026, frente a 13 del análisis de dependencias (D-008): `sojourn in`, `gravestones in`, `stake in` o `tycoons in` son sustantivo más preposición, no verbos frasales. Enfoque, en este orden:
 
 1. **Análisis de dependencias con spaCy (implementado en F0.6).** En inglés la partícula de un verbo frasal lleva una relación de dependencia distinta de la de una preposición ordinaria. Es determinista y separa `eased out` de `stake in`. *Verificado en F0.6, sin medición formal: separa la partícula de la preposición cuando la diferencia es sintáctica, pero no ve la opacidad semántica (D-008).*
-2. **La opacidad de los verbos con preposición se decidió en F1, de forma conservadora (D-025).** El análisis de dependencias no la ve: *came across a letter* y *came across a bridge* reciben el mismo análisis. Una lista de phrasal verbs, que era la capa prevista aquí, ya no lo es: marcaría igual los dos casos (D-008, «Pendiente en F1»). En F1, `mcq_definition` solo se genera cuando el lema tiene un único sentido en la fuente de definiciones, así que un verbo con varias lecturas va a `cloze_original`. Se revisa en F2, con la selección de sentido (D-034).
+2. **La opacidad de los verbos con preposición se decidió en F1, de forma conservadora (D-025).** El análisis de dependencias no la ve: *came across a letter* y *came across a bridge* reciben el mismo análisis. Una lista de phrasal verbs, que era la capa prevista aquí, ya no lo es: marcaría igual los dos casos (D-008, «Pendiente en F1»). En F1, `mcq_definition` solo se genera cuando el lema tiene un único sentido en la fuente de definiciones, así que un verbo con varias lecturas va a `cloze_original`. Se revisa con la selección de sentido (D-034), aplazada hasta después de P3 (D-045).
 3. **LLM solo como último recurso.** Preguntar a un modelo si algo es un phrasal verb tiende a producir falsos positivos, así que no puede ser la primera línea.
 
 **Relación con §5.4.** Un phrasal verb es un caso particular del problema de desambiguación de acepción: la unidad de significado no coincide con la palabra almacenada. Ambos comparten la misma dependencia de una fuente léxica.
@@ -333,7 +333,7 @@ Estimación: entre el 60 % y el 70 % del sistema no ejecuta ninguna llamada a un
 
 **Dependencia importante.** Para generar buenos distractores hay que saber en qué acepción se usa la palabra en esa frase. En el corpus real aparece «Salvo los internados en un manicomio», donde "salvo" es preposición y no el verbo salvar. Los distractores de una acepción no sirven para la otra. Por tanto, **una desambiguación mínima de acepción es un requisito implícito de A1**, aunque no figure como funcionalidad visible.
 
-**En F1 se resuelve sin desambiguar**: `mcq_definition` solo se genera en los contextos cuyo lema tiene un único sentido en su categoría (D-025). La selección de sentido va a F2, como comparación medida de varios métodos (D-034).
+**En F1 se resuelve sin desambiguar**: `mcq_definition` solo se genera en los contextos cuyo lema tiene un único sentido en su categoría (D-025). La selección de sentido se hará como comparación medida de varios métodos (D-034), aplazada hasta después de P3 (D-045).
 
 #### A2 — Generación de frases nuevas de práctica
 
@@ -440,12 +440,12 @@ Cada elección lleva su justificación. La columna "Demanda" refleja el número 
 | Frontend | **Angular + TypeScript** | 7/29 (TS) | El autor ya lo domina: coste de aprendizaje cero. La interfaz no es donde está el valor del proyecto. |
 | Modelo local | **Qwen3.5-4B (Q4) sobre Ollama** | — | Validado en §12. Frente a Qwen3-4B: la mitad de tokens, respeta el idioma del prompt y acepta `think:false` de verdad. |
 | Endpoint local | **`/api/chat` nativo con `format`** | — | **No** el endpoint `/v1/` compatible con OpenAI: no propaga `think` y, con Qwen3, `think:false` mueve el razonamiento al campo `content` en lugar de suprimirlo (§12.3). |
-| Cliente de LLM | Un puerto por tarea + configuración por tarea en la raíz de composición; **httpx** contra `/api/chat` (D-030) | — | Adaptador nativo de Ollama y adaptador OpenAI detrás de cada puerto, porque los dos endpoints no son intercambiables (D-004). La configuración se resuelve por tarea (§3.3.4), no globalmente (D-026). |
+| Cliente de LLM | Un puerto por tarea + configuración por tarea en la raíz de composición. Dentro del adaptador, **LangChain** (`ChatOllama`) desde la fase P1; hasta entonces, **httpx** contra `/api/chat` (D-030) | — | LangChain permite cambiar de proveedor en P5 sin escribir otro cliente. Adaptador nativo de Ollama y adaptador OpenAI detrás de cada puerto, porque los dos endpoints no son intercambiables (D-004). La configuración se resuelve por tarea (§3.3.4), no globalmente (D-026). |
 | NLP | **spaCy** | 6/29 (NLP) | Lematización, categoría gramatical y segmentación de frases. Ya figura en el CV del autor. |
 | Fuente léxica | **Open English WordNet** (`oewn:2025`) vía `wn` | — | CC BY 4.0, local (D-025). |
 | Repetición espaciada | **`fsrs`** (PyPI, v6.3.2) | — | Algoritmo publicado y mantenido. Reimplementarlo sería tiempo perdido. |
 | Observabilidad | **Langfuse** (autohospedado) | 10/29 | Trazas, coste y latencia por petición. Open source, se levanta en el mismo `compose`. |
-| Orquestación | **LangGraph** | 7/29 | **Solo** en el bucle de generación (§7.3), a partir de la fase F5. Nunca en un flujo lineal. |
+| Orquestación | **LangGraph** | 7/29 | **Solo** en el bucle de generación (§7.3), a partir de la fase P1. Nunca en un flujo lineal. |
 | Evaluación | **pytest** + arnés propio | 6/29 (evals) | El arnés propio traslada la metodología del TFM y es más defendible que una herramienta genérica. |
 | Contenedores | **Docker + Compose** | 9/29 | Lo que se despliega, desde el primer commit; el desarrollo corre en `.venv` (D-011) y Ollama, nativo (D-024). |
 | Integración continua | **GitHub Actions** | 7/29 | Tests, linter y ejecución del arnés de evaluación en cada PR. |
@@ -456,11 +456,11 @@ Cada elección lleva su justificación. La columna "Demanda" refleja el número 
 | Descartado | Motivo |
 |---|---|
 | SQLite en producción | Migrar después es más caro que empezar con Postgres. Se usa solo como formato de **entrada** (el `vocab.db`). |
-| `instructor` (PyPI, v1.16.0) | Buena librería, pero oculta exactamente el bucle de validación y reintento que constituye el aprendizaje central del proyecto. Se usa Pydantic y se implementa el bucle a mano. |
+| `instructor` (PyPI, v1.16.0) | Buena librería, pero oculta el bucle de validación y reintento (§7.3). Aquí es un grafo de LangGraph desde P1, con salida Pydantic y los validadores en el dominio. |
 | CrewAI / AutoGen | El problema no requiere autonomía multiagente. Sería complejidad injustificada. |
 | Kubernetes | Sobredimensionado para una aplicación de un contenedor. |
 | Vanilla JS o backend sin framework | No aporta aprendizaje de valor y cuesta tiempo. |
-| Frameworks de agentes en la v1 | Introducirlos antes de tener un flujo que lo justifique es exactamente la señal negativa que se quiere evitar. |
+| Frameworks de agentes fuera del bucle de generación | El bucle (§7.3) es el único flujo que los justifica. Usarlos en el resto es exactamente la señal negativa que se quiere evitar. |
 
 ### 7.3 El bucle de generación
 
@@ -531,23 +531,23 @@ Cambiar de modelo cambia el comportamiento del sistema. Un *prompt* validado con
 
 ## 9. Planificación
 
-Ritmo asumido: 10–20 h semanales, en paralelo a la búsqueda activa de empleo. La ordenación prioriza **llegar cuanto antes a las partes que dan material de entrevista**, sacrificando la interfaz web hasta que el núcleo esté hecho.
+Las fases están en §6 de `docs/plan_desarrollo_agentes.md`, que sustituye a la planificación de este apartado (D-043). La tabla anterior está en el historial de git, en la versión 1.13.
 
-| Fase | Semanas | Entregable | Material de entrevista que desbloquea |
-|---|---|---|---|
-| **F0 · Cimientos** | 1 (real: del 7 de septiembre al 1 de octubre de 2026) | Ingesta a Postgres, normalización con spaCy, limpieza, recorte de frases. `compose` completo. CLI que muestra `cloze_original`. | Ingesta y calidad de datos sobre datos reales y sucios. |
-| **F1 · Primera IA** | 2–3 (real: del 5 de octubre al 3 de noviembre de 2026, con parones del 10 al 25 de octubre y del 28 de octubre al 2 de noviembre) | Generación de distractores (A1) con salida Pydantic en el adaptador, validadores básico, D1 y D7 (D-027), bucle de reintento y degradación. Sigue siendo CLI. | Salidas estructuradas, validación, reintento con feedback, diseño de la degradación. |
-| **F2a · Arnés** | Sin plazo fijo (D-039) | Conjunto de evaluación de A1, arnés con métricas deterministas y operativas, juez J1–J2 fuera del bucle con su acuerdo con etiquetado humano, Langfuse integrado, comparaciones `v1` frente a `v2` y LLM frente a plantilla (D-029, D-039, D-040). | Evaluación de LLMs, LLM como juez y sus límites, coste y latencia por petición, metodología propia. **El diferenciador.** |
-| **F2b · Sentidos** | Sin plazo fijo (D-039) | Referencia de sentidos etiquetada y comparación de cuatro métodos de desambiguación (D-034, D-039). | Clasificación con abstención, referencia validada, métodos con y sin LLM comparados. |
-| **F3 · Producto** | 4–5 | API FastAPI, interfaz Angular mínima, FSRS conectado. **La aplicación pasa a ser usable a diario.** | Sistema completo de extremo a extremo. |
-| **F4 · Segunda IA** | 5–6 | Frases nuevas de práctica (A2), métrica J3 y juez dentro del bucle de generación (§7.3). J1–J2 y el acuerdo del juez, desde F2a (D-039). | Generación anclada a contexto, LLM como juez y sus límites. |
-| **F5 · Orquestación** | 6–7 | El bucle migrado a LangGraph, con justificación documentada de por qué solo ahí. | LangGraph, grafos con estado, criterio sobre cuándo no usarlos. |
-| **F6 · Producción** | 7–8 | Despliegue en Azure, CI/CD, comparativa local frente a API con números. | Despliegue real, CI/CD, comparativa de coste y calidad entre modelos. |
-| **F7 · Abierto** | — | Acepciones no consultadas (§5.4), importador CSV, español, servidor MCP. | Según lo que se implemente. |
+Este documento y `DECISIONES.md` todavía citan las fases F0–F7. Equivalen a estas:
 
-**Puntos de parada.** Cada fase deja algo defendible. Si en la semana 4 aparece una oferta, se acepta y el proyecto continúa a menor ritmo sin haber perdido nada. Las fases F0–F2 concentran aproximadamente el 70 % del valor profesional del proyecto.
+| Fase anterior | Ahora |
+|---|---|
+| F0 · Cimientos | Cerrada: del 7 de septiembre al 1 de octubre de 2026 |
+| F1 · Primera IA | Cerrada: del 5 de octubre al 3 de noviembre de 2026, con parones del 10 al 25 de octubre y del 28 de octubre al 2 de noviembre |
+| F2a · Arnés | P1 (Langfuse) y P2 (el resto) |
+| F2b · Sentidos | Aplazada hasta después de P3 (D-045) |
+| F3 · Producto | P3 |
+| F4 · Segunda IA | P4 |
+| F5 · Orquestación | P1 |
+| F6 · Producción | P5 |
+| F7 · Abierto: acepciones no consultadas (§5.4), importador CSV, español y servidor MCP | Sin fase en el plan |
 
-**Sobre la ausencia de interfaz hasta F3**: es deliberado. Una CLI es perfectamente utilizable para estudiar y evita gastar en la capa donde el autor no aprende nada nuevo.
+P0 (controles) y P6 (cierre) son nuevas.
 
 ---
 
@@ -583,7 +583,7 @@ Ritmo asumido: 10–20 h semanales, en paralelo a la búsqueda activa de empleo.
 
 1. ~~¿Cuánta VRAM tiene la RTX 4070?~~ **Resuelto (§12.1)**: 8.188 MiB totales, ~6,9 GiB disponibles. Descarta modelos de más de 9B.
 2. **¿Hay cuenta o crédito de Azure disponible?** Si no, conviene decidir el destino de despliegue ahora, porque afecta al `compose` y a la configuración.
-3. **¿Qué presupuesto hay para llamadas a API** en la fase de comparativa (F6)? Determina el tamaño del conjunto de evaluación y el número de configuraciones comparables. También afecta a F2, para Jev y para el etiquetado de referencia con modelos grandes (D-034).
+3. **¿Qué presupuesto hay para llamadas a API** en la fase de comparativa (F6)? Determina el tamaño del conjunto de evaluación y el número de configuraciones comparables. También afecta a F2b, aplazada (D-045), para Jev y para el etiquetado de referencia con modelos grandes (D-034).
 4. ~~¿Se contempla realmente la comercialización?~~ **Resuelto (D-025)**: por ahora no se contempla.
 
 ### Preguntas que pueden resolverse durante el desarrollo

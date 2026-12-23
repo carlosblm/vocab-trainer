@@ -56,6 +56,9 @@ Este archivo es el material de entrevista del proyecto. Cuando pregunten "¿por 
 | D-040 | 2026-11-04 | F2 | El juez empieza con el modelo local, y pasa a una API solo si no llega |
 | D-041 | 2026-12-22 | P0 | Las rutas protegidas se comprueban con la versión de `main` |
 | D-042 | 2026-12-23 | P0 | Qué mide cada columna del registro de agentes |
+| D-043 | 2026-12-23 | P0 | La aplicación la construyen agentes, con papeles y modelos fijos hasta cerrar P1 |
+| D-044 | 2026-12-23 | P0 | Los agentes trabajan sin entorno aislado: riesgo aceptado por Carlos |
+| D-045 | 2026-12-23 | P0 | F2b se aplaza hasta después de P3 |
 
 ---
 
@@ -1295,6 +1298,12 @@ asignación tipada.
 **Actualización (2026-10-27)**: `model` y `prompt_version` los expone el
 generador; el resultado solo lleva los distractores (D-038).
 
+**Actualización (2026-12-23)**: en P1, `ChatOllama` (LangChain) sustituye al
+cliente `httpx` dentro del adaptador, y el bucle pasa a un grafo de LangGraph,
+que es un adaptador detrás de un puerto (§6 del plan). Se mantiene un puerto por
+tarea, con tipos de la biblioteca estándar. Queda por decidir en P1 si el grafo
+usa este puerto u otro. Decidida por: Carlos, al aprobar el plan.
+
 ---
 
 ## D-027 · Validadores deterministas de F1: básico, D1 y D7
@@ -1398,6 +1407,11 @@ los 5xx (D-030).
 
 **Actualización (2026-10-26)**: la primera carga la cubre el precalentamiento
 (D-037); las recargas a mitad de sesión, el tiempo de espera para generar.
+
+**Actualización (2026-12-23)**: en P1, un grafo de LangGraph sustituye al bucle
+escrito a mano (§6 del plan). La política de reintentos y degradación de esta
+entrada se mantiene, y los validadores siguen siendo funciones del dominio.
+Decidida por: Carlos, al aprobar el plan.
 
 ---
 
@@ -1518,6 +1532,13 @@ cubre la carga del modelo, solo duplica la espera antes de degradar.
 - La configuración incluye `OLLAMA_LOAD_TIMEOUT_SECONDS`.
 - Los 150 s son ahora el tiempo de carga, y generar tiene 15 s.
 - El «Descartado» vale ya solo para las cargas que no son la primera.
+
+**Actualización (2026-12-23)**: en P1, `ChatOllama` (LangChain) sustituye al
+cliente `httpx` dentro del adaptador (§6 del plan). Se mantienen la
+configuración por tarea y la política de reintentos y degradación. Lo primero
+es un test contra el Ollama real que compruebe que `content` llega limpio: D-004
+ya encontró una capa intermedia que perdía `think` sin avisar. Decidida por:
+Carlos, al aprobar el plan.
 
 ---
 
@@ -1739,6 +1760,9 @@ Nimble, Laya y los modelos de desambiguación.
 **Revisión**: al cerrar F2, con los números.
 
 **Actualización (2026-11-04)**: los métodos pasan a cuatro (primera acepción, Lesk, embeddings y Qwen3.5 local), y el selector con API pasa a F6 (D-039).
+
+**Actualización (2026-12-23)**: la comparación se aplaza hasta después de P3
+(D-045). Hasta entonces sigue la política conservadora.
 
 ---
 
@@ -2020,6 +2044,18 @@ etiquetas humanas hacen falta y cómo se reparten entre escribir el prompt del
 juez y medir su acuerdo; y dónde vive el texto del conjunto, porque §6.4 lo
 versiona en el repositorio y las frases son fragmentos de libros (§10.1).
 
+**Actualización (2026-12-23)**:
+
+- F2a pasa a ser P1 (Langfuse) y P2 (el resto) del plan. Sus criterios de salida
+  siguen valiendo, salvo donde el plan los contradice: en P2 etiquetan Claude y
+  Gemini por separado, y Carlos resuelve los desacuerdos y revisa unas 20
+  coincidencias.
+- F2b se aplaza hasta después de P3, que es una alternativa que esta entrada
+  descartó. El motivo está en D-045.
+- Las equivalencias de las demás fases están en §9 de la propuesta.
+
+Decidida por: Carlos, al aprobar el plan y los encargos de P0.
+
 ---
 
 ## D-040 · El juez empieza con el modelo local, y pasa a una API solo si no llega
@@ -2165,6 +2201,105 @@ definición escrita, dos filas pueden contar cosas distintas.
 **Revisión**: en la retrospectiva de P0.
 
 **Decidida por**: Claude (orquestador), en el encargo 4 de P0.
+
+---
+
+## D-043 · La aplicación la construyen agentes, con papeles y modelos fijos hasta cerrar P1
+
+**Fecha**: 2026-12-23 · **Fase**: P0
+
+**Decisión**: el desarrollo sigue `docs/plan_desarrollo_agentes.md`. Varios
+agentes construyen la aplicación, y el objetivo profesional pasa a ser demostrar,
+con datos, que Carlos sabe dirigirlos y optimizarlos (§1 del plan). Hasta cerrar
+P1, los papeles y los modelos son estos:
+
+| Quién | Qué hace |
+|---|---|
+| Claude Opus 5.6, en Claude Code | Orquesta, escribe los encargos y los tests de aceptación, implementa los controles y lo difícil, y revisa a Gemini |
+| Gemini 4 Neon con razonamiento High, en Antigravity | Implementa por defecto, y revisa a Claude |
+| Carlos | Fusiona todas las PR, y aprueba cualquier cambio de modelo |
+
+Las reglas de revisión, corrección y fusión están en §3 del plan.
+
+**Descartado**:
+
+- Seguir con un solo agente, pieza a pieza, y Carlos revisando cada salida. Era
+  la forma de trabajar hasta F1, y servía al objetivo anterior: entender y
+  defender cada línea.
+- Un orquestador propio con LangGraph: duplica lo que hace T3 y añade un gasto de
+  API (§2 del plan).
+- Dejar la revisión cruzada para el nivel 2, como decía la versión 0.2 del plan.
+  Gemini ya implementa en el nivel 1, y el reparto cuenta con que otro modelo
+  revise lo que hace.
+- Elegir el modelo de Gemini en cada encargo, que era lo aprobado para la piloto.
+
+**Por qué**: Gemini 4 Neon es la gama media de Gemini 4 y va incluido en la
+suscripción de Carlos, así que el grueso de los tokens no gasta la cuota de
+Claude. La CI y la revisión de Claude cubren sus errores.
+
+**Revisión**: al cerrar P1. Antes, si una tarea agota las dos vueltas de
+corrección y el fallo no es del encargo, o si se acaba la cuota.
+
+**Decidida por**: Carlos.
+
+---
+
+## D-044 · Los agentes trabajan sin entorno aislado: riesgo aceptado por Carlos
+
+**Fecha**: 2026-12-23 · **Fase**: P0
+
+**Decisión**: no habrá distribución de WSL dedicada ni sandbox. Carlos acepta
+estos riesgos:
+
+- Los agentes pueden leer `.env` y sus `vocab.db`.
+- En el nivel 1, el token de los agentes puede fusionar una PR. Ningún agente lo
+  hace, y tampoco se prueba.
+
+Siguen en pie las reglas de §4 del plan: nadie escribe ni borra fuera del
+repositorio y sus worktrees, salvo cachés y archivos temporales de las
+herramientas; el `vocab.db` se lee desde `VOCAB_TEST_DATA` y no se commitea; y
+ninguna credencial se escribe, se muestra ni se commitea.
+
+**Descartado**: la distribución de WSL dedicada que pedía la versión 0.2 del
+plan, sin claves SSH ni credenciales personales y sin montar los discos de
+Windows. Quedaba por comprobar que T3 y Ollama funcionaran así.
+
+**Qué implica**: los agentes tienen el mismo acceso que la cuenta de Carlos en
+su equipo, no solo a `.env` y a los `vocab.db`. Lo que les impide usarlo son
+reglas escritas, no el entorno.
+
+**Requisito para subir al nivel 2**: que el token de los agentes no pueda
+fusionar por su cuenta (§5 del plan).
+
+**Revisión**: al subir al nivel 2.
+
+**Decidida por**: Carlos.
+
+---
+
+## D-045 · F2b se aplaza hasta después de P3
+
+**Fecha**: 2026-12-23 · **Fase**: P0
+
+**Decisión**: la comparación de métodos de desambiguación (F2b; D-034, D-039) no
+se hace antes de P3. Hasta entonces sigue la política conservadora de D-025: 270
+de 999 contextos con opción múltiple. Es la primera candidata después de P3, si
+esa cobertura molesta en el uso diario.
+
+**Descartado**: mantenerla en F2. D-039 descartó aplazarla porque es el cuello de
+botella de cobertura de `mcq_definition`. Lo sigue siendo: esta entrada acepta
+convivir con él hasta tener la aplicación en uso.
+
+**Por qué**:
+
+- Exige otra referencia etiquetada, con Carlos resolviendo los desacuerdos y
+  revisando unas 20 coincidencias (D-034). Es la verificación manual que el plan
+  reduce, y la única que admite es la de P2.
+- No desbloquea nada de P1 a P5.
+
+**Revisión**: al cerrar P3, con la cobertura vista en el uso diario.
+
+**Decidida por**: Carlos.
 
 ---
 
