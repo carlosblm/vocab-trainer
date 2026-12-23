@@ -34,6 +34,10 @@ PROTECTED_NAMES = (
     ".mypy.ini",
     ".importlinter",
     "setup.cfg",
+    "pytest.toml",
+    ".pytest.toml",
+    "pytest.ini",
+    ".pytest.ini",
 )
 
 PROTECTED_TOOLS = ("ruff", "mypy", "importlinter", "pytest")

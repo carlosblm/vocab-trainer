@@ -2105,11 +2105,20 @@ obligatorio; solo lo es `verify`. Además se amplía lo protegido.
   de los agentes no puede aprobar esa puerta, y que Carlos sí puede cuando la PR
   se ha creado con su token: la opción «prevent self-reviews» se lo impediría.
 - **Lo que se añade**: la configuración de pytest de cualquier `pyproject.toml`,
-  y `conftest.py`, `AGENTS.md` y `CLAUDE.md` en cualquier carpeta. Siguen fuera
-  los tests que no son de aceptación, y `pytest.toml`, `.pytest.toml`,
-  `pytest.ini` y `.pytest.ini`, que anulan la configuración de pytest.
+  y `conftest.py`, `AGENTS.md`, `CLAUDE.md`, `pytest.toml`, `.pytest.toml`,
+  `pytest.ini` y `.pytest.ini` en cualquier carpeta. Los cuatro últimos anulan
+  la configuración de pytest de `pyproject.toml` sin tocarla. De los límites de
+  arriba siguen en pie los tests que no son de aceptación y el conjunto de
+  evaluación.
+- **`pull_request_target` necesita permiso**: GitHub lo bloquea por defecto en
+  los repositorios públicos. Al fusionar el encargo 3c, el workflow no llegaba a
+  arrancar (`startup_failure`) y el check no aparecía en la PR, ni en rojo ni en
+  verde. Carlos lo permite con la política de Actions `allow-protected-paths`,
+  limitada a `.github/workflows/protected-paths.yml`. Vive en los ajustes de
+  GitHub, no en el repositorio: si se borra o el workflow cambia de nombre, el
+  check vuelve a desaparecer sin avisar. **Que no aparezca no equivale a verde.**
 
-Decidida por: Carlos, al revisar el encargo 3c de P0.
+Decidida por: Carlos, al revisar el encargo 3c de P0 y este ajuste.
 
 ---
 
